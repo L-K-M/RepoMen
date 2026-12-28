@@ -4,6 +4,10 @@ Two GitHub Actions workflows, both on `macos-15` with Xcode pinned to **16.2**. 
 only package dependency is the first-party Updraft package, pinned in
 `Package.resolved`; CI resolves it from GitHub like any Swift package.
 
+**Mac jobs.** GitHub has few Mac machines, so the Mac jobs run only for releases and
+when started by hand (`gh workflow run ci.yml --ref <branch>`). On pull requests and
+pushes to `main` they are skipped.
+
 ## CI — `.github/workflows/ci.yml`
 
 Runs on pull requests and pushes to `main` (and `claude/**` working branches).
