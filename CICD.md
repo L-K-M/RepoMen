@@ -10,7 +10,8 @@ pushes to `main` they are skipped.
 
 ## CI — `.github/workflows/ci.yml`
 
-Runs on pull requests and pushes to `main` (and `claude/**` working branches).
+Runs when started by hand. On pull requests and pushes to `main` (and `claude/**`
+working branches) its job is skipped.
 
 1. Checkout, select Xcode 16.2, install `xcbeautify`.
 2. `xcodebuild clean test` with `CODE_SIGNING_ALLOWED=NO`.
