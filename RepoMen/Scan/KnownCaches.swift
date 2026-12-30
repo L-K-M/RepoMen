@@ -170,9 +170,11 @@ enum KnownCaches {
                 return "\(appName) is running — quit it before reclaiming"
             }()
             if spec.expandChildren {
+                // `Reclaimer` refuses links and everything behind them.
+                guard isNonSymlinkDirectory(root, fileManager) else { continue }
                 let children = (try? fileManager.contentsOfDirectory(
                     at: root, includingPropertiesForKeys: [.isDirectoryKey], options: [])) ?? []
-                for child in children where directoryExists(child, fileManager) {
+                for child in children where isNonSymlinkDirectory(child, fileManager) {
                     append(&items, label: "\(spec.label) · \(child.lastPathComponent)",
                            kind: spec.kind, path: child.path, excludedPaths: excludedPaths,
                            warning: warning)
@@ -270,7 +272,8 @@ enum KnownCaches {
     private static func append(_ items: inout [CleanableItem], label: String,
                                kind: ArtifactKind, path: String,
                                excludedPaths: Set<String>, warning: String? = nil) {
-        guard !excludedPaths.contains(path) else { return }
+        // As in the scanner, an exclusion covers everything inside the folder.
+        guard !excludedPaths.contains(where: { PathGuards.isUnder(path, root: $0) }) else { return }
         items.append(CleanableItem(label: label, kind: kind, path: path,
                                    anchorPaths: [], isKnownCache: true, warning: warning))
     }

@@ -505,6 +505,25 @@ final class KnownCachesTests: XCTestCase {
         }
     }
 
+    /// A cache on another disk is often linked from here. It can't be reclaimed.
+    func testLinkedCachesAreNotOffered() throws {
+        try make(["Disk/ccache/0", "Disk/v3", ".pnpm-store/v10"])
+        func link(_ path: String, to target: String) throws {
+            try fileManager.createSymbolicLink(at: home.appendingPathComponent(path),
+                                               withDestinationURL: home.appendingPathComponent(target))
+        }
+        try link(".ccache", to: "Disk/ccache")
+        try link(".pnpm-store/v3", to: "Disk/v3")
+        XCTAssertEqual(items().map(\.url.lastPathComponent), ["v10"])
+    }
+
+    /// These folders used to be a single row. Whoever excluded one keeps it excluded.
+    func testAnExcludedFolderCoversTheCachesInsideIt() throws {
+        try make([".pub-cache/hosted", ".pub-cache/git", ".ccache/0"])
+        let excluded = home.appendingPathComponent(".pub-cache").path
+        XCTAssertEqual(items(excluded: [excluded]).map(\.kind), [.compilerCache])
+    }
+
     func testAllowedRootsCoverNewSafeLeaves() throws {
         let roots = KnownCaches.allowedRoots(home: home)
 
