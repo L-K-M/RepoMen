@@ -478,6 +478,33 @@ final class KnownCachesTests: XCTestCase {
         }
     }
 
+    /// The guards refuse folders directly below home. A catalog entry up there would
+    /// be offered, measured and confirmed, and then left where it is.
+    func testEveryCatalogEntryPassesThePathGuards() {
+        for spec in KnownCaches.specs {
+            let root = home.appendingPathComponent(spec.relativePath)
+            let item = spec.expandChildren ? root.appendingPathComponent("child") : root
+            XCTAssertNil(PathGuards.validate(path: item.path, home: home.path), spec.label)
+        }
+    }
+
+    func testCachesDirectlyBelowHomeAreReclaimedWithoutTheirSettings() throws {
+        let caches = [".ccache/0", ".ccache/f", ".pnpm-store/v10", ".pub-cache/hosted", ".pub-cache/git"]
+        let kept = [".ccache/ccache.conf", ".pub-cache/bin", ".pub-cache/global_packages"]
+        try make(caches + kept.dropFirst())
+        try Data("max_size = 5G".utf8).write(to: home.appendingPathComponent(kept[0]))
+
+        let outcomes = Reclaimer.reclaim(items(), method: .delete, home: home)
+
+        XCTAssertEqual(outcomes.compactMap(\.failure), [])
+        for path in caches {
+            XCTAssertFalse(fileManager.fileExists(atPath: home.appendingPathComponent(path).path), path)
+        }
+        for path in kept {
+            XCTAssertTrue(fileManager.fileExists(atPath: home.appendingPathComponent(path).path), path)
+        }
+    }
+
     func testAllowedRootsCoverNewSafeLeaves() throws {
         let roots = KnownCaches.allowedRoots(home: home)
 

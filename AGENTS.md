@@ -89,6 +89,7 @@ Updraft, is resolved from `https://github.com/L-K-M/Updraft` and pinned in
   owning tool rebuilds on demand; keep Docker & friends out (see PLAN.md non-goals).
   If a new location is outside `~/Library/Caches`, `allowedRoots` covers it
   automatically via the spec — verify with `KnownCachesTests.testAllowedRootsCoverEverySpec`.
+  A location directly below home is refused at reclaim time; name what is inside it.
 - **Adding a system area**: extend `SystemAreas.roots` (and `culprits` if a running
   app keeps it growing) + `SystemAreasTests`. Only root-owned locations disposable
   by macOS contract; the probe and reclaimer pick up new roots automatically.

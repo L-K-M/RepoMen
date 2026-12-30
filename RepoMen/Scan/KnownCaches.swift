@@ -51,7 +51,9 @@ enum KnownCaches {
         Spec(.appCache, "OpenCode cache", ".cache/opencode",
              appName: "OpenCode", bundleIDs: ["ai.opencode.desktop"]),
         Spec(.compilerCache, "ccache", "Library/Caches/ccache"),
-        Spec(.compilerCache, "ccache (legacy location)", ".ccache"),
+        // Folders directly below home are out of bounds for `PathGuards`. Offer what
+        // is in them, which also spares ccache.conf and activated Dart programs.
+        Spec(.compilerCache, "ccache (legacy location)", ".ccache", expandChildren: true),
         Spec(.compilerCache, "sccache", "Library/Caches/Mozilla.sccache"),
         Spec(.appCache, "Slack cache", "Library/Application Support/Slack/Cache",
              appName: "Slack", bundleIDs: ["com.tinyspeck.slackmacgap"]),
@@ -76,7 +78,7 @@ enum KnownCaches {
         Spec(.yarnCache, "Yarn cache", "Library/Caches/Yarn"),
         Spec(.yarnCache, "Yarn Berry cache", ".yarn/berry/cache"),
         Spec(.pnpmStore, "pnpm store", "Library/pnpm/store"),
-        Spec(.pnpmStore, "pnpm store (legacy location)", ".pnpm-store"),
+        Spec(.pnpmStore, "pnpm store (legacy location)", ".pnpm-store", expandChildren: true),
         Spec(.pnpmStore, "pnpm store (XDG location)", ".local/share/pnpm/store"),
         Spec(.pipCache, "pip cache", "Library/Caches/pip"),
         Spec(.goBuildCache, "Go build cache", "Library/Caches/go-build"),
@@ -91,7 +93,8 @@ enum KnownCaches {
         Spec(.bunCache, "Bun install cache", ".bun/install/cache"),
         Spec(.composerCache, "Composer cache", ".composer/cache"),
         Spec(.poetryCache, "Poetry cache", "Library/Caches/pypoetry"),
-        Spec(.pubCache, "Dart pub cache", ".pub-cache"),
+        Spec(.pubCache, "Dart pub cache", ".pub-cache/hosted"),
+        Spec(.pubCache, "Dart pub cache (Git)", ".pub-cache/git"),
     ] + codexCrashReportSpecs
 
     // Both layouts accumulate reports (openai/codex#25921). Keep database metadata
