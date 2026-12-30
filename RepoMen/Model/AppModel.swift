@@ -11,6 +11,9 @@ enum SidebarEntry: Hashable {
     case snapshots
     /// Read-only footprints and cleanup instructions for owner-managed storage.
     case managedStorage
+
+    /// False for the panes that take the place of the item table.
+    var showsItems: Bool { self != .snapshots && self != .managedStorage }
 }
 
 /// Result of a reclaim run, presented as an alert.
@@ -197,6 +200,13 @@ final class AppModel: ObservableObject {
         checkedIDs.compactMap { itemsByID[$0] }.sorted { $0.path < $1.path }
     }
     var checkedBytes: Int64 { checkedItems.reduce(0) { $0 + $1.sizeBytes } }
+
+    /// Whether the checked rows can be reclaimed now. Not while they are out of
+    /// sight: deleting what nobody can see on screen would be a surprise.
+    var canReclaimChecked: Bool {
+        !checkedItems.isEmpty && !isReclaiming && !isSystemScanning
+            && sidebarSelection?.showsItems != false
+    }
 
     /// The largest measured item once a scan settles — every repo job has a prime
     /// target. The footer offers it as a one-click check; it disappears naturally
