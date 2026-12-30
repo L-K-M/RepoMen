@@ -25,11 +25,6 @@ final class WatchManager: ObservableObject {
     private var timer: Timer?
     private var started = false
 
-    /// Terminate-safety, mirroring `AppModel`'s manual-reclaim deferral: the app
-    /// must never die in the middle of an auto-reclaim batch either.
-    private(set) static var activeReclaimCount = 0
-    static var terminateAfterReclaim = false
-
     init(preferences: Preferences = .shared) {
         self.preferences = preferences
         // Watch mode can be armed mid-session (first folder added in Settings):
@@ -86,21 +81,14 @@ final class WatchManager: ObservableObject {
             let measured = await Self.measure(found)
             let candidates = WatchEngine.eligibleItems(items: measured, folders: folders)
 
-            var outcomes: [Reclaimer.Outcome]?
             if autoTrash, !candidates.isEmpty {
-                await MainActor.run { Self.activeReclaimCount += 1 }
-                let result = Reclaimer.reclaim(candidates, method: .trash)
-                await MainActor.run {
-                    Self.activeReclaimCount -= 1
-                    // A quit requested mid-batch was deferred; release it now.
-                    if Self.terminateAfterReclaim, Self.activeReclaimCount == 0 {
-                        Self.terminateAfterReclaim = false
-                        NSApplication.shared.reply(toApplicationShouldTerminate: true)
-                    }
-                }
-                outcomes = result
+                await QuitGate.shared.begin()
+                let outcomes = Reclaimer.reclaim(candidates, method: .trash)
+                await self?.finish(candidates: candidates, outcomes: outcomes)
+                await QuitGate.shared.end()
+            } else {
+                await self?.finish(candidates: candidates, outcomes: nil)
             }
-            await self?.finish(candidates: candidates, outcomes: outcomes)
         }
     }
 

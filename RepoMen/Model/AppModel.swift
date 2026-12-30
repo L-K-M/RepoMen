@@ -456,12 +456,6 @@ final class AppModel: ObservableObject {
     /// Non-nil while a reclaim batch runs; drives the footer's progress line.
     @Published private(set) var reclaimProgress: ReclaimProgress?
 
-    /// Terminate-safety bookkeeping consulted by the app delegate: the app must never
-    /// die in the middle of a deletion batch. When termination is requested mid-run,
-    /// the delegate defers it and the finishing reclaim replies.
-    private(set) static var activeReclaimCount = 0
-    static var terminateAfterReclaim = false
-
     private var reclaimTask: Task<Void, Never>?
 
     /// Stops the batch after the item currently being processed finishes — items
@@ -480,7 +474,7 @@ final class AppModel: ObservableObject {
         let normalTargets = targets.filter { !$0.isSystemArea }
         let method: Reclaimer.Method = preferences.moveToTrash ? .trash : .delete
         isReclaiming = true
-        Self.activeReclaimCount += 1
+        QuitGate.shared.begin()
         reclaimProgress = ReclaimProgress(current: 0, total: targets.count, label: "")
         let freeBefore = Self.volumeFreeBytes()
 
@@ -514,14 +508,7 @@ final class AppModel: ObservableObject {
             let listing = outcomes.contains { $0.failure == nil }
                 ? ((try? await SnapshotTool.listAll()) ?? .empty) : .empty
             await MainActor.run { [weak self] in
-                AppModel.activeReclaimCount -= 1
-                defer {
-                    // A quit requested mid-reclaim was deferred; release it now.
-                    if AppModel.terminateAfterReclaim, AppModel.activeReclaimCount == 0 {
-                        AppModel.terminateAfterReclaim = false
-                        NSApplication.shared.reply(toApplicationShouldTerminate: true)
-                    }
-                }
+                defer { QuitGate.shared.end() }
                 guard let self else { return }
                 self.isReclaiming = false
                 self.reclaimProgress = nil
