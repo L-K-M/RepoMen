@@ -34,22 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        // A reclaim in flight finishes its batch first (interrupting a permanent
-        // delete mid-tree would leave half-deleted directories); the completing
-        // reclaim replies and termination proceeds.
-        if AppModel.activeReclaimCount > 0 {
-            AppModel.terminateAfterReclaim = true
-            return .terminateLater
-        }
-        if WatchManager.activeReclaimCount > 0 {
-            WatchManager.terminateAfterReclaim = true
-            return .terminateLater
-        }
-        if SnapshotModel.activeOperationCount > 0 {
-            SnapshotModel.terminateAfterOperation = true
-            return .terminateLater
-        }
-        return .terminateNow
+        QuitGate.shared.requestQuit()
     }
 
     private static var isRunningTests: Bool {
