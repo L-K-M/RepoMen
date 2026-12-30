@@ -147,15 +147,13 @@ struct DetailView: View {
                 .disabled(showingSnapshots)
                 .help("Time Machine local snapshots: the space they hold, and how to release it (⌘⇧S)")
 
-                // Reclaim acts on checked table rows; while the snapshots pane is up
-                // that would be invisible and confusing — the pane has its own buttons.
+                // The snapshots pane and managed cleanup have their own buttons.
                 Button {
                     model.confirmingReclaim = true
                 } label: {
                     Label("Reclaim…", systemImage: "trash")
                 }
-                .disabled(model.checkedItems.isEmpty || model.isReclaiming || model.isSystemScanning
-                          || showingSnapshots || showingManagedStorage)
+                .disabled(!model.canReclaimChecked)
                 .help(model.preferences.moveToTrash
                       ? "Move the checked items to the Trash (⌘⌫)"
                       : "Permanently delete the checked items (⌘⌫)")

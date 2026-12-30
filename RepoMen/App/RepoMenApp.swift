@@ -54,8 +54,7 @@ struct RepoMenApp: App {
                 // dialog; the destructive step still takes an explicit click there.
                 Button("Reclaim Checked…") { model.confirmingReclaim = true }
                     .keyboardShortcut(.delete, modifiers: .command)
-                    .disabled(model.checkedItems.isEmpty || model.isReclaiming
-                              || model.isSystemScanning || model.sidebarSelection == .managedStorage)
+                    .disabled(!model.canReclaimChecked)
             }
             // The context menu's row actions, discoverable and Help-searchable.
             CommandMenu("Items") {
